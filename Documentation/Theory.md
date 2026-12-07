@@ -52,7 +52,7 @@ At any station the two frames are related by $\mathbf{W} = \mathbf{C} - \mathbf{
 
 $$C_\theta = C_x \tan\alpha, \qquad W_\theta = C_x \tan\beta = U - C_\theta, \qquad U = C_x(\tan\alpha + \tan\beta)$$
 
-These are the conventions `CalcStageBladeAngles` uses. [velocity_triangles.svg](velocity_triangles.svg) is a sketch of the blade rows and triangles; its labels are stored as Inkscape flowed text, which web browsers show as black boxes.
+These are the conventions `CalcStageBladeAngles` uses.
 
 ## 3. Work: the Euler equation
 
