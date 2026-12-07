@@ -1,7 +1,7 @@
 #///////////////////////////////////////////////
 #
 #    Turbomachinery Design Library (Python/Blender)
-#    Copyright (C) 2014  Circuit Grove
+#    Copyright (C) 2026  André Roy
 #
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU Affero General Public License as

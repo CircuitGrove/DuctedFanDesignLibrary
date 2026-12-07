@@ -59,7 +59,7 @@ Needs `pytest`. The math tests run without Blender; the other tests run when a `
 
 ## License
 
-Copyright (C) 2013 André Roy. See the notice at the top of each source file.
+Copyright (C) 2013, 2014, 2026 André Roy. See the notice at the top of each source file.
 
 GNU Affero General Public License, version 3 or later. See [LICENSE](LICENSE).
 
