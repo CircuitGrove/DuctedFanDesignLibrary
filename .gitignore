@@ -4,3 +4,5 @@ __pycache__/
 # Only the Markdown documents are version controlled.
 Documentation/*
 !Documentation/*.md
+# Local reference models, not version controlled.
+Geoms/

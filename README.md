@@ -49,7 +49,6 @@ In the 3D viewport press **N** to open the sidebar:
 - `EDFLibrary.py`, `PropLibrary.py`, `TurboMachLib.py`, `DLUtils.py`: the library
 - `GUI_DuctedFan.py`, `GUI_prop.py`: the two sidebar panels
 - `Documentation/`: theory and roadmap
-- `Geoms/`: reference models (`HK2836andShaft.stl` is in inches)
 - `tests/`: tests
 
 ## Tests
