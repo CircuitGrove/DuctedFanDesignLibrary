@@ -1,0 +1,27 @@
+schema_version = "1.0.0"
+
+id = "ducted_fan_design_library"
+version = "0.1.0"
+name = "Ducted Fan Design Library"
+tagline = "Design ducted fans and multi-stage turbomachinery"
+maintainer = "Andre Roy"
+type = "add-on"
+blender_version_min = "5.3.0"
+license = ["SPDX:AGPL-3.0-or-later"]
+
+[build]
+# The built zip should hold only the add-on itself: the .py files, the
+# manifest and the LICENSE. Everything listed below stays in the repository but is
+# excluded from the package. NOTE: providing paths_exclude_pattern
+# REPLACES Blender's implicit default exclusions (.git/, __pycache__/),
+# so those are listed here too.
+paths_exclude_pattern = [
+    "tests/",
+    "Geoms/",
+    "Documentation/",
+    "*.md",
+    ".gitignore",
+    ".git/",
+    "__pycache__/",
+    ".pytest_cache/",
+]

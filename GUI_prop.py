@@ -26,15 +26,13 @@
 #
 #///////////////////////////////////////////////
 
-import sys
-sys.path.append("c:/users/andre/Desktop/archive/Mavrix_aircraft/Tools/DuctedFanDesignLibrary") #We need to instruct Blender about where the library files are
-sys.path.append("C:\Python33\Lib\site-packages")#We need access to NumPy/SciPy Python
 import bpy
 import math
 import mathutils
-import DLUtils
-import TurboMachLib
-import PropLibrary
+
+from . import DLUtils
+from . import TurboMachLib
+from . import PropLibrary
 
 class DrawProp(bpy.types.Operator):
     bl_idname = "draw.prop"
@@ -60,9 +58,15 @@ class DrawProp(bpy.types.Operator):
 
 class CustomPanel(bpy.types.Panel):
     """A Custom Panel"""
+    #Port note: explicit bl_idname required -- without one both GUI
+    #panels default to "CustomPanel" and clash.
+    bl_idname = "VIEW3D_PT_ducted_fan_prop"
     bl_label = "Propeller Design Library"
     bl_space_type = 'VIEW_3D'
-    bl_region_type = 'TOOLS'
+    #Port note: the 'TOOLS' region type is gone in Blender 5.x -- panels now
+    #live in the sidebar ('UI') under a category.
+    bl_region_type = 'UI'
+    bl_category = "Propeller"
     
     
     def draw(self,context):
@@ -91,7 +95,14 @@ def register():
     bpy.utils.register_class(CustomPanel)
 
 def unregister():
+    #Port note: see GUI_DuctedFan.unregister() -- the original leaked
+    #the operator and the Scene property; removing them here is the one
+    #behavior this port adds beyond the API port.
+    #Reverse order of register(); register() itself is unchanged.
     bpy.utils.unregister_class(CustomPanel)
+    bpy.utils.unregister_class(DrawProp)
+    if hasattr(bpy.types.Scene, "propName"):
+        delattr(bpy.types.Scene, "propName")
  
 if __name__ == "__main__":
     register()       

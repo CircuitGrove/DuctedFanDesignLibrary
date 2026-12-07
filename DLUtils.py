@@ -28,10 +28,9 @@
 #///////////////////////////////////////////////
 
 import bpy
+import bmesh
 import math
 import mathutils
-import scipy.spatial
-import numpy
 
 def interp1d(x1,x2,y1,y2,x):
 
@@ -41,7 +40,11 @@ def DeleteMesh(name):
     
     if name in bpy.data.objects:        
         ob = bpy.data.objects[name]
-        bpy.context.scene.objects.unlink(ob)
+        #Port note: objects can live in nested collections, so unlink from
+        #every collection that contains them (scene.collection.objects
+        #alone would miss e.g. the startup file's "Cube").
+        for coll in ob.users_collection:
+            coll.objects.unlink(ob)
         bpy.data.objects.remove(ob)
     if name in bpy.data.meshes:
         mesh = bpy.data.meshes[name]
@@ -58,8 +61,8 @@ def createMesh(name, origin, verts, edges, faces):
     ob.location = origin
     ob.show_name = True
     # Link object to scene
-    bpy.context.scene.objects.link(ob)
-    bpy.context.scene.objects.active=ob
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active=ob
  
     # Create mesh from given verts, edges, faces. Either edges or
     # faces should be [], or you ask for problems
@@ -77,8 +80,8 @@ def SelectOnly(name):
         
     #grab object 1 and select it
     obj1 = bpy.data.objects[name]
-    bpy.context.scene.objects.active=obj1
-    obj1.select=True
+    bpy.context.view_layer.objects.active=obj1
+    obj1.select_set(True)
 def MoveObject(name,deltaLocation):
     #name is a string
     #deltaLocation is a vector
@@ -87,7 +90,7 @@ def MoveObject(name,deltaLocation):
 	bpy.data.objects[name].matrix_world[0][3] += deltaLocation[0]
 	bpy.data.objects[name].matrix_world[1][3] += deltaLocation[1]
 	bpy.data.objects[name].matrix_world[2][3] += deltaLocation[2]
-	bpy.context.scene.update()
+	bpy.context.view_layer.update()
 	bpy.data.meshes[name].update()
 	
       
@@ -112,65 +115,38 @@ def BooleanMesh(name1,name2,boolType,boolDel2):
         DeleteMesh(name2)
         
 def ConvexHull(listOfMeshes):
-	listOfVertices = []
-	points = []
-	ids=[]
-	realIDs=[]
+	#Port note: the scipy.spatial.ConvexHull this used to call is gone --
+	#Blender's Python does not ship scipy -- so the hull is computed with
+	#bmesh.ops.convex_hull instead, which also gives correctly outward-facing
+	#faces (the old normal-vs-origin heuristic is no longer needed).
+	bm = bmesh.new()
 	
 	#Cycle through all the objects we want to use to form a convex hull
 	for obName in listOfMeshes:
 		ob = bpy.data.objects[obName]
 		me = bpy.data.meshes[obName]
 		mat = ob.matrix_world
-		#print(mat)
 		#Store all the verts in one contiguous array
 		for v in me.vertices:
-			points.extend([mat*v.co])
+			bm.verts.new(mat@v.co)
 	
 	#find the convex hull of the verts
-	Hull = scipy.spatial.ConvexHull(points)
-	mesh = bpy.data.meshes.new(name='Convex Hull')
-	oldFaces = []
+	bm.verts.ensure_lookup_table()
+	bmesh.ops.convex_hull(bm, input=list(bm.verts), use_existing_faces=False)
 	
-	#We need to strip the verts of unused ones, so we have to adjust the poly's vert ids accordingly
-	#preparing a few data structures to allow that to happen.
-	for s in Hull.simplices:
-	
-		norm = CalcNorm(points[int(s[0])],points[int(s[1])],points[int(s[2])])
-		vect = mathutils.Vector(points[int(s[0])])
-		if(mathutils.Vector(norm)*vect > 0):
-			oldFaces.extend([[int(s[0]),int(s[1]),int(s[2])]])
-		else:
-			oldFaces.extend([[int(s[2]),int(s[1]),int(s[0])]])
-		
-		ids.append(int(s[0]))
-		ids.append(int(s[1]))
-		ids.append(int(s[2]))
-	ids.sort()	
-	
-	
-	#Assign only the required the verts to a list
-	for id in ids:
-		listOfVertices.append(points[id])
-		realIDs.append(id)
-	
-	#newFaces has
-	newFaces = []
-	for face in oldFaces:
-		tmpFace=[]
-		for oldID in face:
-			for vID in range(0,len(realIDs)):
-				if(oldID == realIDs[vID]):
-					tmpFace.append(vID)
-					break
-		newFaces.append([tmpFace[0],tmpFace[1],tmpFace[2]])
+	#strip the verts that are not part of the hull
+	innerVerts = [v for v in bm.verts if not v.link_faces]
+	if(innerVerts):
+		bmesh.ops.delete(bm, geom=innerVerts, context='VERTS')
 	
 	#create the geometry and update
-	mesh.from_pydata(listOfVertices, [], newFaces)
+	mesh = bpy.data.meshes.new(name='Convex Hull')
+	bm.to_mesh(mesh)
+	bm.free()
 	ob = bpy.data.objects.new('Convex Hull',mesh)
 	scn = bpy.context.scene
-	scn.objects.link(ob)
-	bpy.context.scene.objects.active=ob
+	scn.collection.objects.link(ob)
+	bpy.context.view_layer.objects.active=ob
 	mesh.update(calc_edges=True)
 	
 def CalcNorm(vert1,vert2,vert3):
@@ -197,9 +173,9 @@ def ScaleVerts(name,scaleX,scaleY,scaleZ):
     sY = mathutils.Matrix.Scale(scaleY,3,(0,1,0))
     sZ = mathutils.Matrix.Scale(scaleZ,3,(0,0,1))
     for v in bpy.data.objects[name].data.vertices:
-        v.co = sX*v.co
-        v.co = sY*v.co
-        v.co = sZ*v.co
+        v.co = sX@v.co
+        v.co = sY@v.co
+        v.co = sZ@v.co
 def DrawBox(name, length,width,height):
     
     #delete any existing mesh
@@ -218,7 +194,8 @@ def DrawBox(name, length,width,height):
 def DrawSphere(name,od,res):
     DeleteMesh("Sphere")
     
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=res,ring_count=res,size=od/2)
+    #Port note: the size= parameter was renamed radius= in Blender 5.x.
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=res,ring_count=res,radius=od/2)
     #Rename Cube 
     sphere = bpy.data.objects["Sphere"]
     sphere.name = name

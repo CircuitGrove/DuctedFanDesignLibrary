@@ -30,8 +30,9 @@ import bpy
 import os
 import math
 import mathutils
-import DLUtils
-import TurboMachLib
+
+from . import DLUtils
+from . import TurboMachLib
 
 
 
@@ -53,7 +54,7 @@ def Rotor(rotorName,hubDia,rotorDia,hubHeight,hubThickness,axleDia,\
     cyl = bpy.data.objects["Cylinder"]
     cyl.name = rotorName
     cyl.data.name = rotorName
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     
      
     
@@ -73,7 +74,7 @@ def Rotor(rotorName,hubDia,rotorDia,hubHeight,hubThickness,axleDia,\
         #Shift and rotate the verts
         for v in me.vertices:
             v.co += mathutils.Vector((0,0,hubDia/2.5))
-            v.co = R*v.co
+            v.co = R@v.co
         
         #Deselect all    
         bpy.ops.object.select_all(action='DESELECT')
@@ -91,7 +92,7 @@ def Rotor(rotorName,hubDia,rotorDia,hubHeight,hubThickness,axleDia,\
         bpy.ops.object.editmode_toggle()    
         
         #Rotate the blade to it's proper position    
-        bpy.ops.transform.rotate(value=i*math.pi*2/nRotorBlades,axis=(1.0,0.0,0.0))
+        bpy.ops.transform.rotate(value=i*math.pi*2/nRotorBlades,orient_axis='X',orient_type='GLOBAL')
     
         #Boolean union the blades to the hub
         print("Boolean: RotorBlade"+str(i)) 
@@ -146,7 +147,7 @@ def Rotor(rotorName,hubDia,rotorDia,hubHeight,hubThickness,axleDia,\
         DLUtils.ShiftVerts("spoke"+str(i),mathutils.Vector((-hubThickness*0.9,0,(ri+(ro-ri)/2)*0.9)))
         
         #Rotate the spoke to it's proper position    
-        bpy.ops.transform.rotate(value=i*math.pi*2/nSpokes,axis=(1.0,0.0,0.0))
+        bpy.ops.transform.rotate(value=i*math.pi*2/nSpokes,orient_axis='X',orient_type='GLOBAL')
         DLUtils.BooleanMesh(rotorName,"spoke"+str(i),"UNION",True)
         
     #Ream out the rim for the hub cone
@@ -189,7 +190,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
     #Draw duct
     DLUtils.DrawCylinder(ductName,ductID+ductThickness*2,ductID,ductLength,res)
     DLUtils.SelectOnly(ductName)
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     
     #Draw duct tabs
     tabLength = 36.8
@@ -223,7 +224,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
         
     #Rotate the mount horizontally
     DLUtils.SelectOnly(mountName)
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     
     #Add box to cut out wire hole
     DLUtils.DrawBox("wireBox", 15,10,15)
@@ -245,7 +246,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
         #Shift and rotate the verts
         for v in me.vertices:
             v.co += mathutils.Vector((0,0,mountCanID/2))
-            v.co = R*v.co
+            v.co = R@v.co
         
         #Deselect all    
         bpy.ops.object.select_all(action='DESELECT')
@@ -254,7 +255,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
         ob = bpy.data.objects[bladeName+str(i)]
         ob.delta_location = [ductThickness/2,0,0]
         #ensure it is selected
-        ob.select = True
+        ob.select_set(True)
         
         #Remove doubles
         print("RemoveDoubles: "+bladeName+str(i))  
@@ -263,7 +264,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
         bpy.ops.object.editmode_toggle()    
         
         #Rotate the blade to it's proper position    
-        bpy.ops.transform.rotate(value=i*math.pi*2/nBlades,axis=(1.0,0.0,0.0))
+        bpy.ops.transform.rotate(value=i*math.pi*2/nBlades,orient_axis='X',orient_type='GLOBAL')
     
         #Boolean union the blades to the hub
         print("Boolean: blade"+str(i)) 
@@ -272,7 +273,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
     #Add inside blade cut
     DLUtils.DrawCylinder("bladeCut",mountCanID+ductThickness,0,mountCanLength,res)
     DLUtils.SelectOnly("bladeCut")
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
      
     for i in range(0,nBlades):
          DLUtils.BooleanMesh(bladeName+str(i),"bladeCut","DIFFERENCE",False)
@@ -284,7 +285,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
     #Add outside blade Cut
     DLUtils.DrawCylinder("bladeCut",ductID+ductThickness,0,ductLength,res)
     DLUtils.SelectOnly("bladeCut")
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     
     #cut the outside of the blades 
     DLUtils.BooleanMesh(mountName,"bladeCut","INTERSECT",True)
@@ -356,7 +357,6 @@ class LinearStageProps():
     tipRadius = 0
     def GenerateSpecSheet(self,filePath):
         print(os.getcwd())
-        os.chdir('Z:\DesignLibre\Mavrix_aircraft\Tools\DuctedFanDesignLibrary' )
         file = open(filePath,'w')
         
         file.write('DesignLibre.com Ducted Fan Design Library\n');

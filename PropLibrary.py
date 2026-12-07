@@ -31,9 +31,10 @@ import bpy
 import os
 import math
 import mathutils
-import DLUtils
-import TurboMachLib
 import time
+
+from . import DLUtils
+from . import TurboMachLib
 
 def BladeAxialStress(spanPts,areaArray, YoungsModulus, density,rpm):
 
@@ -345,7 +346,7 @@ def Propeller(propName,propDia,pitch,\
     cyl.name = propName
     cyl.data.name = propName
     DLUtils.SelectOnly(propName)
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     DLUtils.MoveObject(propName,[2.0,0,0])
     
     areaArray = []
@@ -434,8 +435,8 @@ def Propeller(propName,propDia,pitch,\
         print("Draw Blade_" + str(i))
         blade = DLUtils.createMesh("Blade_"+str(i), origin, verts, [], faces)
         DLUtils.SelectOnly("Blade_"+str(i))
-        bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,0.0,1.0))
-        bpy.ops.transform.rotate(value=math.radians(dAngle)*i,axis=(1.0,0.0,0.0))
+        bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Z',orient_type='GLOBAL')
+        bpy.ops.transform.rotate(value=math.radians(dAngle)*i,orient_axis='X',orient_type='GLOBAL')
         
     #Union the blades to the hub
     for i in range(0,nBlades):
@@ -450,21 +451,21 @@ def Propeller(propName,propDia,pitch,\
     #cut the axle hole   
     DLUtils.DrawCylinder("hole",axleDia,0,hubHeight*2,res)
     DLUtils.SelectOnly("hole")
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     DLUtils.BooleanMesh(propName,"hole",'DIFFERENCE',True)
     
    
     #Cut room for the axle shive
     DLUtils.DrawCylinder("ShiveHole",(hubDia-axleDia)/4+axleDia,0,hubHeight/1.5,res)
     DLUtils.SelectOnly("ShiveHole")
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     DLUtils.BooleanMesh(propName,"ShiveHole",'DIFFERENCE',True)
     #DLUtils.MoveObject(propName,[2.0,0,0])
     
     #trim the blades to the proper dia
     DLUtils.DrawCylinder("BladeTrim",propDia,0,propDia,256)
     DLUtils.SelectOnly("BladeTrim")
-    bpy.ops.transform.rotate(value=math.radians(90),axis=(0.0,1.0,0.0))
+    bpy.ops.transform.rotate(value=math.radians(90),orient_axis='Y',orient_type='GLOBAL')
     DLUtils.BooleanMesh(propName,"BladeTrim",'INTERSECT',True)
     
     #done!

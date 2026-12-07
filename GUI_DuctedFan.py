@@ -26,16 +26,14 @@
 #	
 #
 #///////////////////////////////////////////////
-import sys
-sys.path.append("c:/users/andre/Desktop/archive/Mavrix_aircraft/Tools/DuctedFanDesignLibrary") 
-sys.path.append("C:\Python33\Lib\site-packages")#We need access to NumPy/SciPy Python
 import bpy
 import math
 import mathutils
-import DLUtils
-import EDFLibrary
-import TurboMachLib
-import PropLibrary
+
+from . import DLUtils
+from . import EDFLibrary
+from . import TurboMachLib
+from . import PropLibrary
 
  
 class DrawRotor(bpy.types.Operator):
@@ -228,9 +226,15 @@ class DrawStage2D(bpy.types.Operator):
 
 class CustomPanel(bpy.types.Panel):
     """A Custom Panel"""
+    #Port note: explicit bl_idname required -- without one both GUI
+    #panels default to "CustomPanel" and clash.
+    bl_idname = "VIEW3D_PT_ducted_fan"
     bl_label = "Ducted Fan Design Library"
     bl_space_type = 'VIEW_3D'
-    bl_region_type = 'TOOLS'
+    #Port note: the 'TOOLS' region type is gone in Blender 5.x -- panels now
+    #live in the sidebar ('UI') under a category.
+    bl_region_type = 'UI'
+    bl_category = "Ducted Fan"
     
     def DrawRotor(self,context):
         print("")
@@ -596,8 +600,65 @@ def register():
     bpy.utils.register_class(DrawStage2D)
     bpy.utils.register_class(CustomPanel)
 
+# The Scene properties that register() adds, listed name by name from
+# register() itself, in the order register() sets them. register()
+# assigns nStaBlades twice (a known duplicate), so it
+# is listed -- and deleted -- once here.
+_SCENE_PROPERTIES = (
+    "nStages",
+    "meanLineRadius",
+    "rpm",
+    "reaction",
+    "flowCoefficient",
+    "stageLoading",
+    "rotorDia",
+    "rotorName",
+    "rotCenterOfTwistX",
+    "rotCenterOfTwistY",
+    "hubDia",
+    "rotBladeThickness",
+    "hubThickness",
+    "hubLength",
+    "shaftDia",
+    "nRotBlades",
+    "rotorRootChord",
+    "rotorTipChord",
+    "clearance",
+    "statorName",
+    "nStaBlades",
+    "ductID",
+    "ductThickness",
+    "mountFaceXLoc",
+    "mountCanID",
+    "mountCanLength",
+    "staBladeThickness",
+    "ductLength",
+    "staCenterOfTwistX",
+    "staCenterOfTwistY",
+    "staMotorScrewSpreadDia",
+    "staMotorScrewHoleDia",
+    "staMotorShaftHoleDia",
+    "statorRootChord",
+    "statorTipChord",
+)
+
+
 def unregister():
+    #Port note: the original only unregistered CustomPanel and leaked
+    #the operators and every Scene property register() adds, so
+    #toggling the extension off and on again in one session failed
+    #with "already registered". Removing them here is the one behavior
+    #this port adds beyond the API port. Classes are
+    #unregistered in reverse order of register(); each property
+    #deletion is hasattr-guarded so a partial earlier failure cannot
+    #make unregister() raise. register() itself is unchanged.
     bpy.utils.unregister_class(CustomPanel)
+    bpy.utils.unregister_class(DrawStage2D)
+    bpy.utils.unregister_class(DrawStator)
+    bpy.utils.unregister_class(DrawRotor)
+    for name in _SCENE_PROPERTIES:
+        if hasattr(bpy.types.Scene, name):
+            delattr(bpy.types.Scene, name)
  
 if __name__ == "__main__":
     register()       

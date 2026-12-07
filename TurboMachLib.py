@@ -27,10 +27,9 @@
 #
 #///////////////////////////////////////////////
 
-import bpy
 import math
-import DLUtils
-import mathutils
+
+from . import DLUtils
 
 def NACA4Profile(camber=10,thickness=10,camberPos=30,chord=50,npts=50):
 
