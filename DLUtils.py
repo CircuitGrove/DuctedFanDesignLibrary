@@ -17,7 +17,7 @@
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-#    To contribute to the DesignLibre distribution, contact contrib@designlibre.com 
+#    To contribute or get in touch: https://github.com/CircuitGrove/DuctedFanDesignLibrary
 #
 #//////////////////////////////////////////////
 # 	
