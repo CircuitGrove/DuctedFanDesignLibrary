@@ -2,6 +2,15 @@
 
 A Blender add-on for designing ducted fans (EDFs), multi-stage turbomachinery and propellers for RC aircraft: NACA 4-series blade profiles, rotor, stator and propeller geometry, stage and blade-angle calculations, and blade stress.
 
+## Goal
+
+A turbomachinery geometry library for 3D printing, with multi-stage axial compressors as the main target. Today it draws a ducted-fan rotor and stator and a propeller.
+
+- [Documentation/Theory.md](Documentation/Theory.md): turbomachinery theory, focused on axial compressors
+- [Documentation/Roadmap.md](Documentation/Roadmap.md): where the library is going, and what is wrong with it today
+
+**This is not yet a tool for designing parts you can trust at speed**, and its designs are not being tested on hardware. Read the known issues first.
+
 ## About this version
 
 This is a port of the original add-on (Blender 2.71, Python 3.4, SciPy) to Blender 5.3. SciPy is no longer needed. The math was not changed, and the tests compare the core calculations against values recorded from the original code.
@@ -31,6 +40,7 @@ In the 3D viewport press **N** to open the sidebar:
 
 ## Known issues
 
+- Blade geometry has known errors (camber, trailing edge, spanwise angles). See [the roadmap](Documentation/Roadmap.md).
 - **Draw Stage in 2D** raises an error (it calls a function that does not exist).
 - `LinearStageProps.GenerateSpecSheet` raises an error before it finishes writing.
 
@@ -38,7 +48,7 @@ In the 3D viewport press **N** to open the sidebar:
 
 - `EDFLibrary.py`, `PropLibrary.py`, `TurboMachLib.py`, `DLUtils.py`: the library
 - `GUI_DuctedFan.py`, `GUI_prop.py`: the two sidebar panels
-- `Documentation/`: stage design spreadsheet and diagrams
+- `Documentation/`: theory, roadmap, stage design spreadsheet and diagrams
 - `Geoms/`: reference models (`HK2836andShaft.stl` is in inches)
 - `tests/`: tests
 
