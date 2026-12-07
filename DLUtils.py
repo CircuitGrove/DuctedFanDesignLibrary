@@ -29,8 +29,92 @@
 
 import bpy
 import bmesh
+import contextlib
+import functools
+import inspect
 import math
 import mathutils
+
+#The builders find their parts by name and delete by name ("Cube",
+#"Cylinder", "duct", "Base" ...). So that this can never hit something
+#of the user's, everything already in the file is moved out of the way
+#under a temporary name while a builder runs, then given its name back.
+_OUTPUT = "ddfl_output"   #the name the builder gave a finished part
+_NAMED = "ddfl_name"      #the name the part ended up with
+_building = False
+
+def _local(blocks):
+    return [b for b in blocks if b.library is None]
+
+def _removeObject(ob):
+    mesh = ob.data
+    bpy.data.objects.remove(ob)
+    if mesh is not None and mesh.users == 0:
+        bpy.data.meshes.remove(mesh)
+
+@contextlib.contextmanager
+def ProtectUserData(replaces=()):
+    """Run a builder without touching objects or meshes already in the
+    file. Parts an earlier run made under a name in `replaces` are
+    replaced, unless they have been renamed since."""
+    global _building
+    if _building:   #a builder called by another builder
+        yield
+        return
+    if bpy.context.object is not None and bpy.context.object.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in _local(bpy.data.objects):
+        if ob.get(_OUTPUT) in replaces and ob.get(_NAMED) == ob.name:
+            _removeObject(ob)
+
+    kept = []
+    for i, block in enumerate(_local(bpy.data.objects) + _local(bpy.data.meshes)):
+        kept.append((block, block.name))
+        block.name = "~ddfl_keep~%d" % i
+    oldObjects = {b.as_pointer() for b in bpy.data.objects}
+    oldMeshes = {b.as_pointer() for b in bpy.data.meshes}
+
+    _building = True
+    finished = False
+    try:
+        yield
+        finished = True
+    finally:
+        _building = False
+        newObjects = [b for b in bpy.data.objects if b.as_pointer() not in oldObjects]
+        if not finished:    #don't leave half-built parts behind
+            for ob in newObjects:
+                _removeObject(ob)
+            newObjects = []
+        newMeshes = [b for b in bpy.data.meshes if b.as_pointer() not in oldMeshes]
+        made = []
+        for i, block in enumerate(newObjects + newMeshes):
+            made.append((block, block.name))
+            block.name = "~ddfl_new~%d" % i
+        #The user's names go back first, so a clash gives the new part
+        #the ".001" suffix, never the user's object.
+        for block, name in kept:
+            block.name = name
+        for block, name in made:
+            block.name = name
+        for block, name in made[:len(newObjects)]:
+            block[_OUTPUT] = name
+            block[_NAMED] = block.name
+
+def ProtectsUserData(replaces):
+    """Decorator form. `replaces` is given the builder's arguments and
+    returns the names of the parts that a new run replaces."""
+    def decorate(builder):
+        signature = inspect.signature(builder)
+        @functools.wraps(builder)
+        def protected(*args, **kwargs):
+            bound = signature.bind(*args, **kwargs)
+            bound.apply_defaults()
+            with ProtectUserData(replaces(bound.arguments)):
+                return builder(*args, **kwargs)
+        return protected
+    return decorate
 
 def interp1d(x1,x2,y1,y2,x):
 

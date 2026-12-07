@@ -37,6 +37,7 @@ from . import TurboMachLib
 
 
         
+@DLUtils.ProtectsUserData(lambda a: [a["rotorName"]])
 def Rotor(rotorName,hubDia,rotorDia,hubHeight,hubThickness,axleDia,\
         camber_root,camber_tip,camber_position,thickness,\
         bladeHeight,twistAngle,rootChord,\
@@ -169,6 +170,7 @@ def Rotor(rotorName,hubDia,rotorDia,hubHeight,hubThickness,axleDia,\
     DLUtils.BooleanMesh(rotorName,"rimCut","DIFFERENCE",True)      
         
         
+@DLUtils.ProtectsUserData(lambda a: ["duct", "Convex Hull"])
 def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
             mountFaceXLoc=20,mountCanID=28.8,mountCanLength=20,\
             nBlades=1,rootAngle=0,camberRoot=6,camberTip=6,camber_position=50,\
@@ -300,6 +302,7 @@ def Stator(ductID=64,ductThickness=2,ductLength=60,res=64,\
 
     LEDHolder()
     
+@DLUtils.ProtectsUserData(lambda a: ["Convex Hull"])
 def LEDHolder(LEDDia = 5.5,
 				thick=1.5,
 				tol = 0.5,
@@ -372,12 +375,24 @@ class LinearStageProps():
        
         file.close()  
         
+#Bisection steps before StageCalc gives up; it needs far fewer.
+_MAX_STEPS = 200
+
+def _PhiUpperBound(phi, meanCx, radiusCx):
+    #The search used to stop at 2, and looped for ever when the answer
+    #was higher. Keep 2 where it is enough, so results do not change.
+    needed = phi*meanCx/radiusCx if radiusCx else 0
+    return 2-1e-6 if needed < 2-1e-6 else 2*needed
+
 def StageCalc(R=0.5,\
             phi=0.4,\
             psi=0.07,\
             rpm=100,\
             rootRadius=28.8/2,\
             tipRadius=64.0/2):
+    #Negative or zero values here used to loop for ever or divide by zero.
+    if(phi <= 0 or rootRadius <= 0 or tipRadius <= 0 or rpm < 0):
+        raise ValueError("StageCalc: flow coefficient and radii must be above zero, and rpm not negative")
     linearStageProps = LinearStageProps()
     linearStageProps.rootRadius = rootRadius
     linearStageProps.tipRadius = tipRadius
@@ -395,15 +410,19 @@ def StageCalc(R=0.5,\
     linearStageProps.rootProps = CalcStageBladeAngles(R=R,phi=phi,psi=psi,rpm = rpm, radius = rootRadius)               
     
     Lphi = 1e-6
-    Hphi = 2-1e-6
+    Hphi = _PhiUpperBound(phi, linearStageProps.meanProps.Cx, linearStageProps.rootProps.Cx)
     rootPhi = phi
-    while(abs(linearStageProps.meanProps.Cx -linearStageProps.rootProps.Cx) > 1e-3):
+    for step in range(_MAX_STEPS):
+        if(abs(linearStageProps.meanProps.Cx -linearStageProps.rootProps.Cx) <= 1e-3):
+            break
         if(linearStageProps.rootProps.Cx < linearStageProps.meanProps.Cx):
             Lphi  = rootPhi   
         else:
             Hphi = rootPhi
         rootPhi = (Hphi + Lphi)/2
         linearStageProps.rootProps = CalcStageBladeAngles(R=R,phi=rootPhi,psi=psi,rpm = rpm, radius = rootRadius)           
+    else:
+        raise ValueError("StageCalc: no flow coefficient found at the root for these values")
     
     linearStageProps.meanProps.R = R
     linearStageProps.meanProps.psi=psi
@@ -413,15 +432,19 @@ def StageCalc(R=0.5,\
     linearStageProps.tipProps = CalcStageBladeAngles(R=R,phi=phi,psi=psi,rpm = rpm, radius = tipRadius)               
     
     Lphi = 1e-6
-    Hphi = 2-1e-6
+    Hphi = _PhiUpperBound(phi, linearStageProps.meanProps.Cx, linearStageProps.tipProps.Cx)
     tipPhi = phi
-    while(abs(linearStageProps.meanProps.Cx -linearStageProps.tipProps.Cx) > 1e-3):
+    for step in range(_MAX_STEPS):
+        if(abs(linearStageProps.meanProps.Cx -linearStageProps.tipProps.Cx) <= 1e-3):
+            break
         if(linearStageProps.tipProps.Cx < linearStageProps.meanProps.Cx):
             Lphi  = tipPhi   
         else:
             Hphi = tipPhi
         tipPhi = (Hphi + Lphi)/2
         linearStageProps.tipProps = CalcStageBladeAngles(R=R,phi=tipPhi,psi=psi,rpm = rpm, radius = tipRadius)     
+    else:
+        raise ValueError("StageCalc: no flow coefficient found at the tip for these values")
         
     linearStageProps.meanProps.R = R
     linearStageProps.meanProps.psi=psi

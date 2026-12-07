@@ -205,6 +205,7 @@ class PropellerProps:
         self.transitionThickStrengthTip=0.0;
         self.tipThickStrength=0.0;
         
+@DLUtils.ProtectsUserData(lambda a: [a["propName"]])
 def Propeller(propName,propDia,pitch,\
         hubHeight,hubDia,axleDia,\
 		PropellerProps,\

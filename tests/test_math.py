@@ -294,3 +294,29 @@ def test_recorded_stage_calc():
         p = getattr(lsp, which)
         for k, want in out[which].items():
             assert getattr(p, k) == want, (which, k)
+
+
+def _stage(**overrides):
+    from ddfl import EDFLibrary
+    values = dict(R=0.9, phi=0.6, psi=0.3, rpm=30000,
+                  rootRadius=12.5, tipRadius=32.0)
+    values.update(overrides)
+    return EDFLibrary.StageCalc(**values)
+
+
+def test_independent_stage_calc_returns_for_high_flow_coefficient():
+    # Axial velocity is the same at every radius, whatever phi is. These
+    # values need a root flow coefficient above 2 and used to never return.
+    for phi in (1.2, 3.0, 10.0):
+        s = _stage(phi=phi)
+        assert abs(s.rootProps.Cx - s.meanProps.Cx) <= 1e-3
+        assert abs(s.tipProps.Cx - s.meanProps.Cx) <= 1e-3
+
+
+def test_independent_stage_calc_rejects_impossible_values():
+    import pytest
+    for bad in (dict(phi=0), dict(phi=-1), dict(rootRadius=0),
+                dict(tipRadius=0), dict(rpm=-1)):
+        with pytest.raises(ValueError):
+            _stage(**bad)
+

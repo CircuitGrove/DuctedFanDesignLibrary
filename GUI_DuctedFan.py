@@ -43,12 +43,16 @@ class DrawRotor(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         
-        stageProps = EDFLibrary.StageCalc(R=scene.reaction,\
-            phi=scene.flowCoefficient,\
-            psi=scene.stageLoading,\
-            rpm=scene.rpm,\
-            rootRadius=scene.hubDia/2,\
-            tipRadius=scene.rotorDia/2)
+        try:
+            stageProps = EDFLibrary.StageCalc(R=scene.reaction,\
+                phi=scene.flowCoefficient,\
+                psi=scene.stageLoading,\
+                rpm=scene.rpm,\
+                rootRadius=scene.hubDia/2,\
+                tipRadius=scene.rotorDia/2)
+        except ValueError as error:
+            self.report({'ERROR'}, str(error))
+            return {'CANCELLED'}
         
         #Compute root properties        
         stagePropsRoot = stageProps.rootProps
@@ -103,12 +107,16 @@ class DrawStator(bpy.types.Operator):
 
     def execute(self, context):
         scene = context.scene
-        stageProps = EDFLibrary.StageCalc(R=scene.reaction,\
-            phi=scene.flowCoefficient,\
-            psi=scene.stageLoading,\
-            rpm=scene.rpm,\
-            rootRadius=scene.hubDia/2,\
-            tipRadius=scene.rotorDia/2)
+        try:
+            stageProps = EDFLibrary.StageCalc(R=scene.reaction,\
+                phi=scene.flowCoefficient,\
+                psi=scene.stageLoading,\
+                rpm=scene.rpm,\
+                rootRadius=scene.hubDia/2,\
+                tipRadius=scene.rotorDia/2)
+        except ValueError as error:
+            self.report({'ERROR'}, str(error))
+            return {'CANCELLED'}
         
         #Compute root properties
         stagePropsRoot = stageProps.rootProps
