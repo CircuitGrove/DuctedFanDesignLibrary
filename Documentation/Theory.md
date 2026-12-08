@@ -273,6 +273,8 @@ Three lessons from the numbers:
 
 ## 13. References
 
+Solved problems and design data used to check these relations are in [Examples.md](Examples.md).
+
 - S. L. Dixon and C. A. Hall, *Fluid Mechanics and Thermodynamics of Turbomachinery*
 - H. I. H. Saravanamuttoo, G. F. C. Rogers, H. Cohen and others, *Gas Turbine Theory*
 - N. A. Cumpsty, *Compressor Aerodynamics*

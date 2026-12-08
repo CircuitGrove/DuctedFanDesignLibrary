@@ -8,6 +8,7 @@ A turbomachinery geometry library for 3D printing, with multi-stage axial compre
 
 - [Documentation/Theory.md](Documentation/Theory.md): turbomachinery theory, focused on axial compressors
 - [Documentation/Roadmap.md](Documentation/Roadmap.md): where the library is going, and what is wrong with it today
+- [Documentation/Examples.md](Documentation/Examples.md): published problems and design data to check the calculations against
 
 **This is not yet a tool for designing parts you can trust at speed**, and its designs are not being tested on hardware. Read the known issues first.
 
@@ -48,7 +49,7 @@ In the 3D viewport press **N** to open the sidebar:
 
 - `EDFLibrary.py`, `PropLibrary.py`, `TurboMachLib.py`, `DLUtils.py`: the library
 - `GUI_DuctedFan.py`, `GUI_prop.py`: the two sidebar panels
-- `Documentation/`: theory and roadmap
+- `Documentation/`: theory, roadmap and published examples
 - `tests/`: tests
 
 ## Tests
